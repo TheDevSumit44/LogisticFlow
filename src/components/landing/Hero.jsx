@@ -59,20 +59,13 @@ export default function Hero() {
             {/* CTA buttons */}
             <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-4">
               {currentUser ? (
-                <button
-                  onClick={async () => {
-                    try {
-                      await logout();
-                      toast.success('Logged out successfully');
-                    } catch (err) {
-                      toast.error('Failed to log out');
-                    }
-                  }}
+                <Link
+                  to="/dashboard"
                   className="btn-primary w-full sm:w-auto text-center text-base px-8 py-3.5 flex items-center justify-center gap-2"
                 >
-                  <LogOut className="w-5 h-5" />
-                  Logout
-                </button>
+                  <ChevronRight className="w-5 h-5" />
+                  Go to Dashboard
+                </Link>
               ) : (
                 <>
                   <Link

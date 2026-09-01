@@ -68,7 +68,7 @@ export default function Analytics() {
   }, []);
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-6 max-w-[1600px] mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -92,7 +92,7 @@ export default function Analytics() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="stat-card py-4">
           <div className="flex items-center gap-3">
             <Package className="w-8 h-8 text-brand-500" />
             <div>
@@ -101,7 +101,7 @@ export default function Analytics() {
             </div>
           </div>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="stat-card py-4">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-8 h-8 text-green-500" />
             <div>
@@ -110,7 +110,7 @@ export default function Analytics() {
             </div>
           </div>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="stat-card py-4">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-8 h-8 text-red-500" />
             <div>
@@ -119,7 +119,7 @@ export default function Analytics() {
             </div>
           </div>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="stat-card py-4">
           <div className="flex items-center gap-3">
             <Clock className="w-8 h-8 text-amber-500" />
             <div>
@@ -128,7 +128,7 @@ export default function Analytics() {
             </div>
           </div>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="stat-card py-4">
           <div className="flex items-center gap-3">
             <TrendingUp className="w-8 h-8 text-purple-500" />
             <div>
@@ -137,7 +137,7 @@ export default function Analytics() {
             </div>
           </div>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="stat-card py-4">
           <div className="flex items-center gap-3">
             <Activity className="w-8 h-8 text-indigo-500" />
             <div>

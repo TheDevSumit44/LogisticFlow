@@ -108,7 +108,7 @@ export default function Alerts() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-[1400px] mx-auto p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-6 max-w-[1400px] mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -119,7 +119,7 @@ export default function Alerts() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card py-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -130,7 +130,7 @@ export default function Alerts() {
             </div>
           </div>
         </div>
-        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card py-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
               <Bell className="w-5 h-5 text-amber-600" />
@@ -141,7 +141,7 @@ export default function Alerts() {
             </div>
           </div>
         </div>
-        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card py-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5 text-green-600" />
@@ -152,7 +152,7 @@ export default function Alerts() {
             </div>
           </div>
         </div>
-        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card py-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
               <Shield className="w-5 h-5 text-purple-600" />
@@ -177,12 +177,12 @@ export default function Alerts() {
             placeholder="Search alerts..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+            className="input-field pl-10 text-sm"
           />
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`flex items-center justify-center gap-2 text-sm w-full sm:w-auto px-4 py-2.5 rounded-xl border transition-colors ${showFilters ? 'bg-brand-50 border-brand-200 text-brand-700' : 'border-slate-200 hover:bg-slate-50'}`}
+          className={`btn-secondary flex items-center justify-center gap-2 text-sm w-full sm:w-auto ${showFilters ? 'bg-brand-50 border-brand-200 text-brand-700' : ''}`}
         >
           <Filter className="w-4 h-4" />
           Filters
@@ -200,7 +200,7 @@ export default function Alerts() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 bg-white rounded-2xl border border-slate-200">
               <div>
                 <label htmlFor="alerts-filter-severity" className="block text-xs font-medium text-slate-500 mb-1.5">Severity</label>
-                <select id="alerts-filter-severity" name="filterSeverity" value={filterSeverity} onChange={e => setFilterSeverity(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="alerts-filter-severity" name="filterSeverity" value={filterSeverity} onChange={e => setFilterSeverity(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All</option>
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -210,7 +210,7 @@ export default function Alerts() {
               </div>
               <div>
                 <label htmlFor="alerts-filter-status" className="block text-xs font-medium text-slate-500 mb-1.5">Status</label>
-                <select id="alerts-filter-status" name="filterStatus" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="alerts-filter-status" name="filterStatus" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All</option>
                   <option value="active">Active</option>
                   <option value="acknowledged">Acknowledged</option>
@@ -219,7 +219,7 @@ export default function Alerts() {
               </div>
               <div>
                 <label htmlFor="alerts-filter-type" className="block text-xs font-medium text-slate-500 mb-1.5">Type</label>
-                <select id="alerts-filter-type" name="filterType" value={filterType} onChange={e => setFilterType(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="alerts-filter-type" name="filterType" value={filterType} onChange={e => setFilterType(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All</option>
                   <option value="sla_breach_imminent">SLA Breach</option>
                   <option value="delay_predicted">Delay Predicted</option>
@@ -262,13 +262,8 @@ export default function Alerts() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-sm font-semibold text-slate-800">{alert.title}</h4>
-                          <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                            alert.severity === 'critical' ? 'bg-red-100 text-red-700' :
-                            alert.severity === 'high' ? 'bg-orange-100 text-orange-700' :
-                            alert.severity === 'medium' ? 'bg-amber-100 text-amber-700' :
-                            'bg-green-100 text-green-700'
-                          }`}>{alert.severity}</span>
-                          <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                          <span className={config.badge}>{alert.severity}</span>
+                          <span className={`badge ${
                             alert.status === 'active' ? 'bg-red-100 text-red-700' :
                             alert.status === 'acknowledged' ? 'bg-amber-100 text-amber-700' :
                             'bg-green-100 text-green-700'

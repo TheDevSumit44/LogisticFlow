@@ -1,13 +1,26 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { Menu, WifiOff, Wifi } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const { currentUser, loading } = useAuth();
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -31,6 +44,20 @@ export default function Dashboard() {
       <main className="flex-1 flex flex-col overflow-hidden">
         {/* Navbar */}
         <Navbar />
+
+        {/* Connection Status Bar - Following ShipGuardAI pattern */}
+        {!isOnline && (
+          <div className="mx-3 sm:mx-4 md:mx-6 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 flex items-center gap-2 text-amber-800">
+            <WifiOff className="w-4 h-4" />
+            <p className="text-xs sm:text-sm font-medium">Offline mode: live updates may be delayed until connection is restored.</p>
+          </div>
+        )}
+        {isOnline && (
+          <div className="mx-3 sm:mx-4 md:mx-6 mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 flex items-center gap-2 text-emerald-700">
+            <Wifi className="w-4 h-4" />
+            <p className="text-xs sm:text-sm font-medium">Connection restored. Real-time sync is active.</p>
+          </div>
+        )}
 
         {/* Mobile Header with Menu Button */}
         <div className="h-16 border-b border-slate-200 bg-white flex items-center px-4 lg:hidden">

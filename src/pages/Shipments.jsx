@@ -1,468 +1,36 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
   Package, Search, Filter, ChevronDown, ChevronUp,
   Plane, Ship, Truck, Train, Shuffle, Eye, MapPin, Clock, AlertTriangle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getShipments, subscribeToShipments } from '../services/firestoreService';
+import { predictDelay } from '../lib/ml/delayPredictor';
 import toast from 'react-hot-toast';
 
 const modeIcons = { air: Plane, sea: Ship, road: Truck, rail: Train, multimodal: Shuffle };
 
-function getRiskLevel(score) {
-  if (score >= 70) return 'critical';
-  if (score >= 50) return 'high';
-  if (score >= 30) return 'medium';
-  return 'low';
-}
-
-function getRiskColor(score) {
-  if (score >= 70) return '#ef4444';
-  if (score >= 50) return '#f97316';
-  if (score >= 30) return '#f59e0b';
-  return '#22c55e';
-}
-  {
-    id: 'ship-001',
-    trackingId: 'FX-MMUHPMYS-BRMR',
-    product: 'Fashion Apparel',
-    origin: 'Shanghai, China',
-    destination: 'Los Angeles, USA',
-    carrier: 'DB Schenker',
-    mode: 'sea',
-    status: 'at_port',
-    riskScore: 57,
-    eta: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
-    customer: 'Fashion Retail Co',
-    estimatedDelay: 2,
-  },
-  {
-    id: 'ship-002',
-    trackingId: 'MK-MMUHPRYS-66ED',
-    product: 'Textile Materials',
-    origin: 'Chennai, India',
-    destination: 'Colombo, Sri Lanka',
-    carrier: 'Kuehne+Nagel',
-    mode: 'rail',
-    status: 'out_for_delivery',
-    riskScore: 56,
-    eta: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-    customer: 'Textile Mills Ltd',
-    estimatedDelay: 1,
-  },
-  {
-    id: 'ship-003',
-    trackingId: 'DH-MMUHPYR-SCJF',
-    product: 'Auto Parts',
-    origin: 'Busan, South Korea',
-    destination: 'Vancouver, Canada',
-    carrier: 'Kuehne+Nagel',
-    mode: 'air',
-    status: 'at_port',
-    riskScore: 50,
-    eta: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000),
-    customer: 'Auto Components Inc',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-004',
-    trackingId: 'MK-MMUHPYRS-CY31',
-    product: 'Medical Equipment',
-    origin: 'Busan, South Korea',
-    destination: 'Vancouver, Canada',
-    carrier: 'Kuehne+Nagel',
-    mode: 'air',
-    status: 'delayed',
-    riskScore: 49,
-    eta: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000),
-    customer: 'Medical Devices Corp',
-    estimatedDelay: 3,
-  },
-  {
-    id: 'ship-005',
-    trackingId: 'MK-MMUHPYRS-RBZ0',
-    product: 'Solar Panels',
-    origin: 'Busan, South Korea',
-    destination: 'Vancouver, Canada',
-    carrier: 'Hapag-Lloyd',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 47,
-    eta: new Date(Date.now() + 12 * 24 * 60 * 60 * 1000),
-    customer: 'Green Energy Ltd',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-006',
-    trackingId: 'DH-MMUHPYB-QELZ',
-    product: 'Construction Materials',
-    origin: 'Busan, South Korea',
-    destination: 'Vancouver, Canada',
-    carrier: 'CMA CGM',
-    mode: 'air',
-    status: 'out_for_delivery',
-    riskScore: 44,
-    eta: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    customer: 'Construction Co',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-007',
-    trackingId: 'FX-MMUHPYMS-SFCZ',
-    product: 'Fashion Apparel',
-    origin: 'Los Angeles, USA',
-    destination: 'Chicago, USA',
-    carrier: 'FedEx',
-    mode: 'rail',
-    status: 'in_transit',
-    riskScore: 39,
-    eta: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
-    customer: 'Fashion Brand Inc',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-008',
-    trackingId: 'SG-MMUHPYMS-H60U',
-    product: 'Electronics',
-    origin: 'Singapore, Singapore',
-    destination: 'Dubai, UAE',
-    carrier: 'Maersk',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 25,
-    eta: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000),
-    customer: 'Electronics Trading',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-009',
-    trackingId: 'HK-MMUHPYMS-K92L',
-    product: 'Machinery',
-    origin: 'Hong Kong, China',
-    destination: 'Mumbai, India',
-    carrier: 'Evergreen Marine',
-    mode: 'sea',
-    status: 'at_port',
-    riskScore: 33,
-    eta: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000),
-    customer: 'Machinery Exports',
-    estimatedDelay: 1,
-  },
-  {
-    id: 'ship-010',
-    trackingId: 'CMA-2024-007',
-    product: 'Furniture',
-    origin: 'Guangzhou, China',
-    destination: 'Los Angeles, USA',
-    carrier: 'CMA CGM',
-    mode: 'sea',
-    status: 'delayed',
-    riskScore: 85,
-    eta: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000),
-    customer: 'Furniture Plus',
-    estimatedDelay: 8,
-  },
-  {
-    id: 'ship-011',
-    trackingId: 'MSC-2024-011',
-    product: 'Chemicals',
-    origin: 'Rotterdam, Netherlands',
-    destination: 'Singapore, Singapore',
-    carrier: 'Maersk',
-    mode: 'sea',
-    status: 'customs_clearance',
-    riskScore: 68,
-    eta: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000),
-    customer: 'Chem Global',
-    estimatedDelay: 5,
-  },
-  {
-    id: 'ship-012',
-    trackingId: 'FDX-2024-012',
-    product: 'Pharmaceuticals',
-    origin: 'Basel, Switzerland',
-    destination: 'Tokyo, Japan',
-    carrier: 'FedEx',
-    mode: 'air',
-    status: 'delivered',
-    riskScore: 5,
-    eta: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    customer: 'Pharma Inc',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-013',
-    trackingId: 'TNT-2024-013',
-    product: 'Fresh Produce',
-    origin: 'Miami, USA',
-    destination: 'Boston, USA',
-    carrier: 'UPS',
-    mode: 'road',
-    status: 'out_for_delivery',
-    riskScore: 8,
-    eta: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
-    customer: 'Fresh Foods',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-014',
-    trackingId: 'DHL-2024-014',
-    product: 'Electronics',
-    origin: 'Shenzhen, China',
-    destination: 'Frankfurt, Germany',
-    carrier: 'DHL',
-    mode: 'air',
-    status: 'in_transit',
-    riskScore: 22,
-    eta: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-    customer: 'Tech Export Co',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-015',
-    trackingId: 'UPS-2024-015',
-    product: 'Apparel',
-    origin: 'Vietnam, Vietnam',
-    destination: 'New York, USA',
-    carrier: 'UPS',
-    mode: 'sea',
-    status: 'at_port',
-    riskScore: 41,
-    eta: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-    customer: 'Apparel Global',
-    estimatedDelay: 2,
-  },
-  {
-    id: 'ship-016',
-    trackingId: 'SEA-2024-016',
-    product: 'Steel Products',
-    origin: 'Kolkata, India',
-    destination: 'Port Said, Egypt',
-    carrier: 'Evergreen Marine',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 35,
-    eta: new Date(Date.now() + 18 * 24 * 60 * 60 * 1000),
-    customer: 'Steel Industries',
-    estimatedDelay: 1,
-  },
-  {
-    id: 'ship-017',
-    trackingId: 'FX-2024-017',
-    product: 'Documents',
-    origin: 'London, UK',
-    destination: 'Paris, France',
-    carrier: 'FedEx',
-    mode: 'road',
-    status: 'in_transit',
-    riskScore: 12,
-    eta: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
-    customer: 'Legal Services',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-018',
-    trackingId: 'AIR-2024-018',
-    product: 'Luxury Goods',
-    origin: 'Milan, Italy',
-    destination: 'Dubai, UAE',
-    carrier: 'Air France',
-    mode: 'air',
-    status: 'delivered',
-    riskScore: 8,
-    eta: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    customer: 'Luxury Brands',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-019',
-    trackingId: 'RLY-2024-019',
-    product: 'Industrial Equipment',
-    origin: 'Berlin, Germany',
-    destination: 'Prague, Czech Republic',
-    carrier: 'Deutsche Bahn',
-    mode: 'rail',
-    status: 'at_port',
-    riskScore: 28,
-    eta: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-    customer: 'Industrial Corp',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-020',
-    trackingId: 'MAER-2024-020',
-    product: 'Containers',
-    origin: 'Antwerp, Belgium',
-    destination: 'Shanghai, China',
-    carrier: 'Maersk',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 52,
-    eta: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-    customer: 'Logistics Global',
-    estimatedDelay: 3,
-  },
-  {
-    id: 'ship-021',
-    trackingId: 'CMA-2024-021',
-    product: 'Textiles',
-    origin: 'Bangkok, Thailand',
-    destination: 'Los Angeles, USA',
-    carrier: 'CMA CGM',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 45,
-    eta: new Date(Date.now() + 16 * 24 * 60 * 60 * 1000),
-    customer: 'Textile Exports',
-    estimatedDelay: 1,
-  },
-  {
-    id: 'ship-022',
-    trackingId: 'HAP-2024-022',
-    product: 'Automotive',
-    origin: 'Stuttgart, Germany',
-    destination: 'Shanghai, China',
-    carrier: 'Hapag-Lloyd',
-    mode: 'sea',
-    status: 'at_port',
-    riskScore: 38,
-    eta: new Date(Date.now() + 28 * 24 * 60 * 60 * 1000),
-    customer: 'Auto Manufacturer',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-023',
-    trackingId: 'EVG-2024-023',
-    product: 'Electronics Components',
-    origin: 'Taipei, Taiwan',
-    destination: 'Singapore, Singapore',
-    carrier: 'Evergreen Marine',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 19,
-    eta: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    customer: 'Electronics Supplier',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-024',
-    trackingId: 'DHL-2024-024',
-    product: 'Medical Supplies',
-    origin: 'Amsterdam, Netherlands',
-    destination: 'Beijing, China',
-    carrier: 'DHL',
-    mode: 'air',
-    status: 'in_transit',
-    riskScore: 15,
-    eta: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-    customer: 'Medical Distributor',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-025',
-    trackingId: 'FDX-2024-025',
-    product: 'Samples',
-    origin: 'New York, USA',
-    destination: 'London, UK',
-    carrier: 'FedEx',
-    mode: 'air',
-    status: 'delivered',
-    riskScore: 6,
-    eta: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    customer: 'Sample Exchange',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-026',
-    trackingId: 'SEA-2024-026',
-    product: 'Consumer Goods',
-    origin: 'Jebel Ali, UAE',
-    destination: 'Rotterdam, Netherlands',
-    carrier: 'Maersk',
-    mode: 'sea',
-    status: 'delayed',
-    riskScore: 71,
-    eta: new Date(Date.now() + 22 * 24 * 60 * 60 * 1000),
-    customer: 'Consumer Brands',
-    estimatedDelay: 6,
-  },
-  {
-    id: 'ship-027',
-    trackingId: 'RLY-2024-027',
-    product: 'Spare Parts',
-    origin: 'Moscow, Russia',
-    destination: 'Beijing, China',
-    carrier: 'Russian Railways',
-    mode: 'rail',
-    status: 'in_transit',
-    riskScore: 62,
-    eta: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
-    customer: 'Parts Distributor',
-    estimatedDelay: 4,
-  },
-  {
-    id: 'ship-028',
-    trackingId: 'AIR-2024-028',
-    product: 'Fresh Fish',
-    origin: 'Reykjavik, Iceland',
-    destination: 'Copenhagen, Denmark',
-    carrier: 'Iceland Air',
-    mode: 'air',
-    status: 'out_for_delivery',
-    riskScore: 9,
-    eta: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
-    customer: 'Seafood Exports',
-    estimatedDelay: 0,
-  },
-  {
-    id: 'ship-029',
-    trackingId: 'MAER-2024-029',
-    product: 'Oil & Gas Equipment',
-    origin: 'Baku, Azerbaijan',
-    destination: 'London, UK',
-    carrier: 'Maersk',
-    mode: 'sea',
-    status: 'at_port',
-    riskScore: 73,
-    eta: new Date(Date.now() + 19 * 24 * 60 * 60 * 1000),
-    customer: 'Energy Corp',
-    estimatedDelay: 5,
-  },
-  {
-    id: 'ship-030',
-    trackingId: 'CMA-2024-030',
-    product: 'Beverages',
-    origin: 'Buenos Aires, Argentina',
-    destination: 'Shanghai, China',
-    carrier: 'CMA CGM',
-    mode: 'sea',
-    status: 'in_transit',
-    riskScore: 48,
-    eta: new Date(Date.now() + 35 * 24 * 60 * 60 * 1000),
-    customer: 'Beverage Co',
-    estimatedDelay: 2,
-  },
-];
-
-function getRiskLevel(score) {
-  if (score >= 70) return 'critical';
-  if (score >= 50) return 'high';
-  if (score >= 30) return 'medium';
-  return 'low';
-}
-
-function getRiskColor(score) {
-  if (score >= 70) return '#ef4444';
-  if (score >= 50) return '#f97316';
-  if (score >= 30) return '#f59e0b';
-  return '#22c55e';
+function decorateShipments(shipments) {
+  return shipments.map((shipment) => {
+    const pred = predictDelay(shipment);
+    return {
+      ...shipment,
+      riskScore: pred.riskScore,
+      riskLevel: pred.riskLevel,
+      riskColor: pred.riskColor,
+      estimatedDelay: pred.estimatedDelay,
+      prediction: pred,
+    };
+  });
 }
 
 export default function Shipments() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
   const [filterRisk, setFilterRisk] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterMode, setFilterMode] = useState('all');
@@ -473,15 +41,14 @@ export default function Shipments() {
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 12;
 
-  // Load initial data from Firestore
   useEffect(() => {
     async function load() {
       try {
         const data = await getShipments();
-        setShipments(data);
+        setShipments(decorateShipments(data));
       } catch (e) {
         console.error('Shipments load failed:', e);
-        toast.error('Unable to load shipments');
+        toast.error('Unable to load live shipments');
         setShipments([]);
       } finally {
         setLoading(false);
@@ -490,11 +57,10 @@ export default function Shipments() {
     load();
   }, []);
 
-  // Subscribe to real-time updates from Firestore
   useEffect(() => {
     if (loading) return;
     const unsub = subscribeToShipments((docs) => {
-      setShipments(docs);
+      setShipments(decorateShipments(docs));
     });
     return () => unsub();
   }, [loading]);
@@ -514,11 +80,10 @@ export default function Shipments() {
         s.customer?.toLowerCase().includes(q)
       );
     }
-    if (filterRisk !== 'all') result = result.filter(s => getRiskLevel(s.riskScore) === filterRisk);
+    if (filterRisk !== 'all') result = result.filter(s => s.riskLevel === filterRisk);
     if (filterStatus !== 'all') result = result.filter(s => s.status === filterStatus);
     if (filterMode !== 'all') result = result.filter(s => s.mode === filterMode);
     if (filterCarrier !== 'all') result = result.filter(s => s.carrier === filterCarrier);
-    
     result.sort((a, b) => {
       let aVal = a[sortBy], bVal = b[sortBy];
       if (typeof aVal === 'string') { aVal = aVal.toLowerCase(); bVal = (bVal || '').toLowerCase(); }
@@ -560,7 +125,7 @@ export default function Shipments() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6">
+    <div className="space-y-4 sm:space-y-6 max-w-[1600px] mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -578,12 +143,12 @@ export default function Shipments() {
               placeholder="Search shipments..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+              className="input-field pl-10 text-sm"
             />
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className={`btn-secondary flex items-center justify-center gap-2 text-sm w-full sm:w-auto px-4 py-2.5 rounded-xl border transition-colors ${showFilters ? 'bg-brand-50 border-brand-200 text-brand-700' : 'border-slate-200 hover:bg-slate-50'}`}
+            className={`btn-secondary flex items-center justify-center gap-2 text-sm w-full sm:w-auto ${showFilters ? 'bg-brand-50 border-brand-200 text-brand-700' : ''}`}
           >
             <Filter className="w-4 h-4" />
             Filters
@@ -605,7 +170,7 @@ export default function Shipments() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
               <div>
                 <label htmlFor="shipments-filter-risk" className="block text-xs font-medium text-slate-500 mb-1.5">Risk Level</label>
-                <select id="shipments-filter-risk" name="filterRisk" value={filterRisk} onChange={e => setFilterRisk(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="shipments-filter-risk" name="filterRisk" value={filterRisk} onChange={e => setFilterRisk(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All Risks</option>
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -615,7 +180,7 @@ export default function Shipments() {
               </div>
               <div>
                 <label htmlFor="shipments-filter-status" className="block text-xs font-medium text-slate-500 mb-1.5">Status</label>
-                <select id="shipments-filter-status" name="filterStatus" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="shipments-filter-status" name="filterStatus" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All Statuses</option>
                   <option value="in_transit">In Transit</option>
                   <option value="at_port">At Port</option>
@@ -627,7 +192,7 @@ export default function Shipments() {
               </div>
               <div>
                 <label htmlFor="shipments-filter-mode" className="block text-xs font-medium text-slate-500 mb-1.5">Mode</label>
-                <select id="shipments-filter-mode" name="filterMode" value={filterMode} onChange={e => setFilterMode(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="shipments-filter-mode" name="filterMode" value={filterMode} onChange={e => setFilterMode(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All Modes</option>
                   <option value="air">Air</option>
                   <option value="sea">Sea</option>
@@ -638,7 +203,7 @@ export default function Shipments() {
               </div>
               <div>
                 <label htmlFor="shipments-filter-carrier" className="block text-xs font-medium text-slate-500 mb-1.5">Carrier</label>
-                <select id="shipments-filter-carrier" name="filterCarrier" value={filterCarrier} onChange={e => setFilterCarrier(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                <select id="shipments-filter-carrier" name="filterCarrier" value={filterCarrier} onChange={e => setFilterCarrier(e.target.value)} className="input-field text-sm py-2">
                   <option value="all">All Carriers</option>
                   {carriers.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -658,15 +223,13 @@ export default function Shipments() {
           </div>
         ) : (
           <>
-            {/* Mobile View */}
             <div className="md:hidden divide-y divide-slate-100">
               {paginated.map((s, i) => {
                 const ModeIcon = modeIcons[s.mode] || Package;
-                const riskLevel = getRiskLevel(s.riskScore);
                 return (
                   <button
                     key={s.trackingId || i}
-                    onClick={() => navigate(`/dashboard/shipments/${s.id}`)}
+                    onClick={() => navigate(`/dashboard/shipments/${s.id || s.trackingId}`)}
                     className="w-full text-left p-4 hover:bg-slate-50 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -693,17 +256,17 @@ export default function Shipments() {
                       </div>
                       <div className="flex items-center gap-1 text-slate-500 justify-end">
                         <Clock className="w-3.5 h-3.5" />
-                        {s.eta ? s.eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
+                        {s.eta ? new Date(s.eta).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
                       </div>
                     </div>
 
                     <div className="mt-3">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-[11px] text-slate-400">Risk</p>
-                        <p className="text-xs font-semibold" style={{ color: getRiskColor(s.riskScore) }}>{s.riskScore}%</p>
+                        <p className="text-xs font-semibold" style={{ color: s.riskColor }}>{s.riskScore}%</p>
                       </div>
                       <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${s.riskScore}%`, backgroundColor: getRiskColor(s.riskScore) }} />
+                        <div className="h-full rounded-full" style={{ width: `${s.riskScore}%`, backgroundColor: s.riskColor }} />
                       </div>
                       {s.estimatedDelay > 0 && (
                         <p className="text-xs text-red-500 flex items-center gap-1 mt-1.5">
@@ -716,7 +279,6 @@ export default function Shipments() {
               })}
             </div>
 
-            {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[820px]">
                 <thead>
@@ -752,8 +314,8 @@ export default function Shipments() {
                     return (
                       <tr
                         key={s.trackingId || i}
-                        onClick={() => navigate(`/dashboard/shipments/${s.id}`)}
-                        className="border-b border-slate-100 cursor-pointer hover:bg-slate-50 transition-colors"
+                        onClick={() => navigate(`/dashboard/shipments/${s.id || s.trackingId}`)}
+                        className="table-row cursor-pointer"
                       >
                         <td className="px-4 py-3">
                           <span className="text-sm font-semibold text-slate-700 font-mono">{s.trackingId}</span>
@@ -784,10 +346,10 @@ export default function Shipments() {
                             <div className="w-16 h-2 bg-slate-100 rounded-full overflow-hidden">
                               <div
                                 className="h-full rounded-full transition-all"
-                                style={{ width: `${s.riskScore}%`, backgroundColor: getRiskColor(s.riskScore) }}
+                                style={{ width: `${s.riskScore}%`, backgroundColor: s.riskColor }}
                               />
                             </div>
-                            <span className="text-sm font-semibold" style={{ color: getRiskColor(s.riskScore) }}>
+                            <span className="text-sm font-semibold" style={{ color: s.riskColor }}>
                               {s.riskScore}%
                             </span>
                           </div>
@@ -795,7 +357,7 @@ export default function Shipments() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1 text-sm text-slate-500">
                             <Clock className="w-3 h-3" />
-                            {s.eta ? s.eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
+                            {s.eta ? new Date(s.eta).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'N/A'}
                           </div>
                           {s.estimatedDelay > 0 && (
                             <p className="text-xs text-red-500 flex items-center gap-0.5 mt-0.5">
@@ -857,6 +419,7 @@ export default function Shipments() {
             </div>
           </div>
         )}
+
       </div>
     </div>
   );

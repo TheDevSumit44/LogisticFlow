@@ -274,6 +274,56 @@ app.post('/api/seed/alerts', async (req, res) => {
   }
 });
 
+app.post('/api/seed/routeRecommendations', async (req, res) => {
+  if (!firebaseInitialized || !db) {
+    return res.status(503).json({
+      ok: false,
+      error: 'Firebase not initialized.',
+    });
+  }
+
+  try {
+    const sampleRouteRecommendations = [
+      { shipmentId: 'ship-001', trackingId: 'FX-MMUHPMYS-BRMR', status: 'active', mode: 'sea', origin: 'Shanghai, China', destination: 'Los Angeles, USA', currentRiskScore: 57, weatherRiskScore: 45, recommendedRoute: { name: 'Southern Pacific Route', recommendationReason: 'Avoids typhoon zone, 2 days faster', distance: 5200, eta: 'Sep 12, 2026' }, alternatives: [{ name: 'Northern Route', distance: 5800, eta: 'Sep 14, 2026' }], summary: 'Southern route recommended for reduced delay risk', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-002', trackingId: 'MK-MMUHPRYS-66ED', status: 'active', mode: 'rail', origin: 'Chennai, India', destination: 'Colombo, Sri Lanka', currentRiskScore: 56, weatherRiskScore: 50, recommendedRoute: { name: 'Direct Rail Route', recommendationReason: 'Fastest option despite weather', distance: 180, eta: 'Sep 6, 2026' }, alternatives: [{ name: 'Via Hyderabad', distance: 220, eta: 'Sep 7, 2026' }], summary: 'Direct route optimal despite weather conditions', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-003', trackingId: 'DH-MMUHPYR-SCJF', status: 'active', mode: 'air', origin: 'Busan, South Korea', destination: 'Vancouver, Canada', currentRiskScore: 50, weatherRiskScore: 35, recommendedRoute: { name: 'Direct Flight via Tokyo', recommendationReason: 'Minimizes customs delays', distance: 4800, eta: 'Sep 9, 2026' }, alternatives: [{ name: 'Via Anchorage', distance: 5100, eta: 'Sep 10, 2026' }], summary: 'Tokyo hub provides best cost-benefit', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-004', trackingId: 'FX-MMUHPMYS-SFCZ', status: 'active', mode: 'sea', origin: 'Shenzhen, China', destination: 'Dubai, UAE', currentRiskScore: 52, weatherRiskScore: 40, recommendedRoute: { name: 'Strait of Malacca Route', recommendationReason: 'Reduced piracy risk, established corridor', distance: 2900, eta: 'Sep 8, 2026' }, alternatives: [{ name: 'Via Sunda Strait', distance: 3200, eta: 'Sep 9, 2026' }], summary: 'Primary corridor recommended for safety', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-005', trackingId: 'DH-MMUHPRYS-Z4MC', status: 'active', mode: 'road', origin: 'Rotterdam, Netherlands', destination: 'Hamburg, Germany', currentRiskScore: 68, weatherRiskScore: 55, recommendedRoute: { name: 'A7 Route - Early Morning', recommendationReason: 'Avoids peak traffic hours', distance: 380, eta: 'Sep 4, 2026 09:00' }, alternatives: [{ name: 'A1 Route - Evening', distance: 420, eta: 'Sep 4, 2026 20:00' }], summary: 'Timing optimization reduces congestion', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-006', trackingId: 'MK-MMUHPRYS-K7VN', status: 'active', mode: 'sea', origin: 'Busan, South Korea', destination: 'Los Angeles, USA', currentRiskScore: 61, weatherRiskScore: 50, recommendedRoute: { name: 'Transpac Route via Hawaii', recommendationReason: 'Weather window closes in 48h', distance: 4650, eta: 'Sep 15, 2026' }, alternatives: [{ name: 'Great Circle Route', distance: 4500, eta: 'Sep 14, 2026' }], summary: 'Immediate departure on Transpac route advised', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-007', trackingId: 'FX-MMUHPMYS-M6RS', status: 'active', mode: 'sea', origin: 'Ho Chi Minh, Vietnam', destination: 'New York, USA', currentRiskScore: 72, weatherRiskScore: 60, recommendedRoute: { name: 'Suez Canal Route', recommendationReason: '3-4 days faster than Cape route', distance: 7200, eta: 'Sep 20, 2026' }, alternatives: [{ name: 'Cape of Good Hope Route', distance: 8900, eta: 'Sep 24, 2026' }], summary: 'Suez route best despite current congestion', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-008', trackingId: 'MK-MMUHPMYS-H8BD', status: 'active', mode: 'road', origin: 'Hamburg, Germany', destination: 'Rotterdam, Netherlands', currentRiskScore: 28, weatherRiskScore: 20, recommendedRoute: { name: 'Standard A4 Route', recommendationReason: 'Optimal conditions, no delays', distance: 350, eta: 'Sep 3, 2026 14:00' }, alternatives: [{ name: 'Scenic A29 Route', distance: 380, eta: 'Sep 3, 2026 15:30' }], summary: 'Standard route with best ETA', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-009', trackingId: 'FX-MMUHPMYS-P2KL', status: 'active', mode: 'road', origin: 'Basel, Switzerland', destination: 'Brussels, Belgium', currentRiskScore: 35, weatherRiskScore: 25, recommendedRoute: { name: 'A25 Direct Route', recommendationReason: 'Pharmaceutical corridor with climate control stops', distance: 410, eta: 'Sep 2, 2026 22:00' }, alternatives: [{ name: 'Via Luxembourg', distance: 450, eta: 'Sep 3, 2026 00:30' }], summary: 'Direct route maintains temperature integrity', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-010', trackingId: 'MK-MMUHPRYS-N3TU', status: 'active', mode: 'sea', origin: 'Mumbai, India', destination: 'Dubai, UAE', currentRiskScore: 45, weatherRiskScore: 35, recommendedRoute: { name: 'Direct Arabian Sea Route', recommendationReason: 'Clear weather window, established lane', distance: 1200, eta: 'Sep 8, 2026' }, alternatives: [{ name: 'Via Salalah', distance: 1450, eta: 'Sep 9, 2026' }], summary: 'Direct route recommended', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-011', trackingId: 'DH-MMUHPYR-Y5ZA', status: 'active', mode: 'road', origin: 'Milan, Italy', destination: 'Barcelona, Spain', currentRiskScore: 32, weatherRiskScore: 28, recommendedRoute: { name: 'A6-A8 Motorway', recommendationReason: 'Alpine crossing clear, optimal timing', distance: 620, eta: 'Sep 4, 2026 11:00' }, alternatives: [{ name: 'Via Provence', distance: 750, eta: 'Sep 4, 2026 14:30' }], summary: 'Direct Alpine route recommended', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-012', trackingId: 'FX-MMUHPMYS-B8CD', status: 'active', mode: 'road', origin: 'Bangkok, Thailand', destination: 'Hong Kong', currentRiskScore: 38, weatherRiskScore: 32, recommendedRoute: { name: 'AH2 Highway Route', recommendationReason: 'Best maintained corridor in region', distance: 920, eta: 'Sep 4, 2026' }, alternatives: [{ name: 'Via Laos Route', distance: 1100, eta: 'Sep 5, 2026' }], summary: 'AH2 corridor fastest and safest', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-013', trackingId: 'MK-MMUHPRYS-J2EF', status: 'active', mode: 'sea', origin: 'Taipei, Taiwan', destination: 'Seoul, South Korea', currentRiskScore: 42, weatherRiskScore: 38, recommendedRoute: { name: 'Taiwan Strait Route', recommendationReason: 'Shortest path, clear conditions', distance: 450, eta: 'Sep 3, 2026' }, alternatives: [{ name: 'Via Okinawa', distance: 620, eta: 'Sep 4, 2026' }], summary: 'Direct strait passage optimal', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-014', trackingId: 'DH-MMUHPYB-G4HI', status: 'active', mode: 'sea', origin: 'Pohang, South Korea', destination: 'Shanghai, China', currentRiskScore: 33, weatherRiskScore: 28, recommendedRoute: { name: 'Yellow Sea Direct Route', recommendationReason: 'Shipping lanes well-established', distance: 580, eta: 'Sep 5, 2026' }, alternatives: [{ name: 'Via Jeju Island', distance: 650, eta: 'Sep 6, 2026' }], summary: 'Direct Yellow Sea route recommended', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-015', trackingId: 'FX-MMUHPMYS-L9JK', status: 'active', mode: 'sea', origin: 'Dubai, UAE', destination: 'Singapore', currentRiskScore: 55, weatherRiskScore: 42, recommendedRoute: { name: 'Indian Ocean Route', recommendationReason: 'Clear lanes, reduced piracy zones', distance: 2100, eta: 'Sep 6, 2026' }, alternatives: [{ name: 'Via Muscat Detour', distance: 2300, eta: 'Sep 7, 2026' }], summary: 'Indian Ocean route safest option', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-016', trackingId: 'MK-MMUHPRYS-C6KL', status: 'active', mode: 'sea', origin: 'Barcelona, Spain', destination: 'Istanbul, Turkey', currentRiskScore: 41, weatherRiskScore: 35, recommendedRoute: { name: 'Mediterranean - Black Sea Route', recommendationReason: 'Established shipping corridor', distance: 1900, eta: 'Sep 6, 2026' }, alternatives: [{ name: 'Via Suez Alternative', distance: 4200, eta: 'Sep 10, 2026' }], summary: 'Direct Mediterranean route optimal', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+      { shipmentId: 'ship-017', trackingId: 'DH-MMUHPYB-D7MN', status: 'active', mode: 'sea', origin: 'Perth, Australia', destination: 'Singapore', currentRiskScore: 64, weatherRiskScore: 55, recommendedRoute: { name: 'Indian Ocean via Mauritius', recommendationReason: 'Avoids cyclone zone', distance: 3800, eta: 'Sep 16, 2026' }, alternatives: [{ name: 'Direct Route Risk High', distance: 3200, eta: 'Sep 15, 2026 [risky]' }], summary: 'Southern route recommended for safety', source: 'route-intelligence', generatedAt: new Date().toISOString() },
+    ];
+
+    const batch = db.batch();
+    for (const rec of sampleRouteRecommendations) {
+      const ref = db.collection('routeRecommendations').doc();
+      batch.set(ref, {
+        ...rec,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+
+    res.json({
+      ok: true,
+      message: `Seeded ${sampleRouteRecommendations.length} route recommendations`,
+    });
+  } catch (error) {
+    console.error('Seed error:', error);
+    res.status(500).json({ ok: false, error: error.message });
+  }
+});
+
 // ============================================================================
 // Routes: Webhook (Full Implementation - Week 3)
 // ============================================================================
@@ -416,11 +466,12 @@ app.listen(PORT, () => {
   console.log(`🔗 CORS Origins: ${ALLOWED_ORIGINS.join(', ')}`);
   console.log('');
   console.log('📡 Available Endpoints:');
-  console.log(`   GET  /api/health                 - Health check`);
-  console.log(`   POST /api/seed/shipments         - Seed sample shipments`);
-  console.log(`   POST /api/seed/alerts            - Seed sample alerts`);
-  console.log(`   POST /api/webhooks/shipments     - Webhook ingestion (Week 3)`);
-  console.log(`   POST /api/auth/verify-token     - Token verification (Week 2+)`);
+  console.log(`   GET  /api/health                    - Health check`);
+  console.log(`   POST /api/seed/shipments            - Seed 45 sample shipments`);
+  console.log(`   POST /api/seed/alerts               - Seed 16 sample alerts`);
+  console.log(`   POST /api/seed/routeRecommendations - Seed 17 route recommendations`);
+  console.log(`   POST /api/webhooks/shipments        - Webhook ingestion (Week 3)`);
+  console.log(`   POST /api/auth/verify-token        - Token verification (Week 2+)`);
   console.log('');
   if (!firebaseInitialized) {
     console.log('⚠️  Firebase not configured. Set FIREBASE_SERVICE_ACCOUNT_PATH or credentials env var.');

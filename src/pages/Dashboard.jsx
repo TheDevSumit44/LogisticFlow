@@ -69,9 +69,11 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* Page Content - Scrollable */}
+        {/* Page Content - Scrollable with padding */}
         <div className="flex-1 overflow-auto">
-          <Outlet />
+          <main className="p-3 sm:p-4 md:p-6">
+            <Outlet />
+          </main>
         </div>
       </main>
     </div>

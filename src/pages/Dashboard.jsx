@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
+import Navbar from '../components/layout/Navbar';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function Dashboard() {
@@ -28,6 +29,10 @@ export default function Dashboard() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="flex-1 flex flex-col overflow-hidden">
+        {/* Navbar */}
+        <Navbar />
+
+        {/* Mobile Header with Menu Button */}
         <div className="h-16 border-b border-slate-200 bg-white flex items-center px-4 lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
@@ -37,6 +42,7 @@ export default function Dashboard() {
           </button>
         </div>
 
+        {/* Page Content - Scrollable */}
         <div className="flex-1 overflow-auto">
           <Outlet />
         </div>

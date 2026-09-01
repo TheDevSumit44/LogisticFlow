@@ -5,203 +5,8 @@ import {
   ChevronDown, ChevronUp, Search, Shield, X, Eye, ExternalLink,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getAlerts, subscribeToAlerts, acknowledgeAlert, resolveAlert } from '../services/firestoreService';
 import toast from 'react-hot-toast';
-
-// Mock alerts data
-const MOCK_ALERTS = [
-  {
-    id: 'alert-001',
-    title: 'Alternative route suggested',
-    message: 'Recommended for balanced ETA and disruption exposure.',
-    severity: 'low',
-    status: 'active',
-    type: 'route_alternative',
-    shipmentId: 'SG-MMUHPYMS-H60U',
-    carrier: 'Maersk',
-    riskScore: 25,
-    createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-002',
-    title: 'Alternative route suggested',
-    message: 'Recommended for balanced ETA and disruption exposure.',
-    severity: 'medium',
-    status: 'active',
-    type: 'route_alternative',
-    shipmentId: 'FX-MMUHPYMS-SFCZ',
-    carrier: 'FedEx',
-    riskScore: 33,
-    createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-003',
-    title: 'SLA Breach Imminent',
-    message: 'Shipment at risk of missing SLA deadline by 6 hours',
-    severity: 'critical',
-    status: 'active',
-    type: 'sla_breach_imminent',
-    shipmentId: 'CMA-2024-007',
-    carrier: 'CMA CGM',
-    riskScore: 85,
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-004',
-    title: 'Delay Predicted',
-    message: 'Weather patterns may cause 4-5 hour delay in Chennai',
-    severity: 'high',
-    status: 'acknowledged',
-    type: 'delay_predicted',
-    shipmentId: 'MK-MMUHPRYS-66ED',
-    carrier: 'Kuehne+Nagel',
-    riskScore: 56,
-    createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-005',
-    title: 'Weather Warning',
-    message: 'Cyclone alert issued for Indian Ocean region',
-    severity: 'high',
-    status: 'active',
-    type: 'weather_warning',
-    shipmentId: 'MSC-2024-011',
-    carrier: 'Maersk',
-    riskScore: 68,
-    createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-006',
-    title: 'Route Alternative',
-    message: 'Suggested alternative route to avoid port congestion',
-    severity: 'medium',
-    status: 'acknowledged',
-    type: 'route_alternative',
-    shipmentId: 'RLY-2024-027',
-    carrier: 'Russian Railways',
-    riskScore: 62,
-    createdAt: new Date(Date.now() - 8 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-007',
-    title: 'Customs Delay Risk',
-    message: 'Documentation incomplete - may cause customs clearance delay',
-    severity: 'high',
-    status: 'active',
-    type: 'delay_predicted',
-    shipmentId: 'SEA-2024-026',
-    carrier: 'Maersk',
-    riskScore: 71,
-    createdAt: new Date(Date.now() - 12 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-008',
-    title: 'Port Congestion Alert',
-    message: 'High congestion expected at destination port',
-    severity: 'high',
-    status: 'active',
-    type: 'delay_predicted',
-    shipmentId: 'MAER-2024-029',
-    carrier: 'Maersk',
-    riskScore: 73,
-    createdAt: new Date(Date.now() - 14 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-009',
-    title: 'Carrier Capacity Issue',
-    message: 'Carrier experiencing reduced capacity due to maintenance',
-    severity: 'medium',
-    status: 'resolved',
-    type: 'delay_predicted',
-    shipmentId: 'CMA-2024-021',
-    carrier: 'CMA CGM',
-    riskScore: 45,
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-010',
-    title: 'On Time Recovery',
-    message: 'Shipment back on schedule after weather clearance',
-    severity: 'low',
-    status: 'resolved',
-    type: 'delay_predicted',
-    shipmentId: 'DHL-2024-014',
-    carrier: 'DHL',
-    riskScore: 22,
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-011',
-    title: 'Fuel Surcharge Alert',
-    message: 'Fuel surcharge increased by 5% effective next week',
-    severity: 'medium',
-    status: 'acknowledged',
-    type: 'route_alternative',
-    shipmentId: 'UPS-2024-015',
-    carrier: 'UPS',
-    riskScore: 41,
-    createdAt: new Date(Date.now() - 36 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-012',
-    title: 'Border Crossing Delay',
-    message: 'Increased border security checks causing delays',
-    severity: 'high',
-    status: 'active',
-    type: 'delay_predicted',
-    shipmentId: 'RLY-2024-019',
-    carrier: 'Deutsche Bahn',
-    riskScore: 54,
-    createdAt: new Date(Date.now() - 18 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-013',
-    title: 'Equipment Failure Risk',
-    message: 'Temperature control equipment showing anomalies',
-    severity: 'critical',
-    status: 'active',
-    type: 'sla_breach_imminent',
-    shipmentId: 'DHL-2024-024',
-    carrier: 'DHL',
-    riskScore: 79,
-    createdAt: new Date(Date.now() - 8 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-014',
-    title: 'Political Unrest Alert',
-    message: 'Political situation affecting route availability',
-    severity: 'high',
-    status: 'acknowledged',
-    type: 'route_alternative',
-    shipmentId: 'MAER-2024-020',
-    carrier: 'Maersk',
-    riskScore: 52,
-    createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-015',
-    title: 'Strike Notice',
-    message: 'Port workers strike announced for next week',
-    severity: 'high',
-    status: 'active',
-    type: 'delay_predicted',
-    shipmentId: 'CMA-2024-030',
-    carrier: 'CMA CGM',
-    riskScore: 64,
-    createdAt: new Date(Date.now() - 32 * 60 * 60 * 1000),
-  },
-  {
-    id: 'alert-016',
-    title: 'Documentation Issue',
-    message: 'Missing certificate of origin - will cause delay',
-    severity: 'critical',
-    status: 'active',
-    type: 'sla_breach_imminent',
-    shipmentId: 'HAP-2024-022',
-    carrier: 'Hapag-Lloyd',
-    riskScore: 82,
-    createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000),
-  },
-];
 
 export default function Alerts() {
   const navigate = useNavigate();
@@ -214,12 +19,28 @@ export default function Alerts() {
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setAlerts(MOCK_ALERTS);
-      setLoading(false);
-    }, 600);
+    async function load() {
+      try {
+        const data = await getAlerts();
+        setAlerts(data);
+      } catch (e) {
+        console.error('Alerts load failed:', e);
+        toast.error('Unable to load live alerts');
+        setAlerts([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const unsub = subscribeToAlerts((docs) => {
+      setAlerts(docs);
+    });
+    return () => unsub();
+  }, [loading]);
 
   const filtered = useMemo(() => {
     let result = [...alerts];
@@ -246,14 +67,26 @@ export default function Alerts() {
     high: alerts.filter(a => a.severity === 'high').length,
   }), [alerts]);
 
-  const handleAcknowledge = (alertId) => {
-    setAlerts(prev => prev.map(a => a.id === alertId ? { ...a, status: 'acknowledged' } : a));
-    toast.success('Alert acknowledged');
+  const handleAcknowledge = async (alertId) => {
+    try {
+      await acknowledgeAlert(alertId);
+      setAlerts(prev => prev.map(a => a.id === alertId ? { ...a, status: 'acknowledged' } : a));
+      toast.success('Alert acknowledged');
+    } catch (e) {
+      console.error('Acknowledge failed:', e);
+      toast.error('Failed to acknowledge alert');
+    }
   };
 
-  const handleResolve = (alertId) => {
-    setAlerts(prev => prev.map(a => a.id === alertId ? { ...a, status: 'resolved' } : a));
-    toast.success('Alert resolved');
+  const handleResolve = async (alertId) => {
+    try {
+      await resolveAlert(alertId, 'Resolved by user');
+      setAlerts(prev => prev.map(a => a.id === alertId ? { ...a, status: 'resolved' } : a));
+      toast.success('Alert resolved');
+    } catch (e) {
+      console.error('Resolve failed:', e);
+      toast.error('Failed to resolve alert');
+    }
   };
 
   const severityConfig = {
@@ -286,7 +119,7 @@ export default function Alerts() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="stat-card py-4 p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -297,7 +130,7 @@ export default function Alerts() {
             </div>
           </div>
         </div>
-        <div className="stat-card py-4 p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
               <Bell className="w-5 h-5 text-amber-600" />
@@ -308,7 +141,7 @@ export default function Alerts() {
             </div>
           </div>
         </div>
-        <div className="stat-card py-4 p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5 text-green-600" />
@@ -319,7 +152,7 @@ export default function Alerts() {
             </div>
           </div>
         </div>
-        <div className="stat-card py-4 p-4 sm:p-6 rounded-2xl border border-slate-200">
+        <div className="stat-card p-4 sm:p-6 rounded-2xl border border-slate-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
               <Shield className="w-5 h-5 text-purple-600" />
@@ -349,7 +182,7 @@ export default function Alerts() {
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`btn-secondary flex items-center justify-center gap-2 text-sm w-full sm:w-auto px-4 py-2.5 rounded-xl border transition-colors ${showFilters ? 'bg-brand-50 border-brand-200 text-brand-700' : 'border-slate-200 hover:bg-slate-50'}`}
+          className={`flex items-center justify-center gap-2 text-sm w-full sm:w-auto px-4 py-2.5 rounded-xl border transition-colors ${showFilters ? 'bg-brand-50 border-brand-200 text-brand-700' : 'border-slate-200 hover:bg-slate-50'}`}
         >
           <Filter className="w-4 h-4" />
           Filters
@@ -461,7 +294,7 @@ export default function Alerts() {
                           {alert.createdAt && (
                             <span className="text-xs text-slate-400 flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              {alert.createdAt.toLocaleString()}
+                              {new Date(alert.createdAt.seconds ? alert.createdAt.seconds * 1000 : alert.createdAt).toLocaleString()}
                             </span>
                           )}
                         </div>

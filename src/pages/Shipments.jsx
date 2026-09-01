@@ -1,16 +1,27 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
   Package, Search, Filter, ChevronDown, ChevronUp,
   Plane, Ship, Truck, Train, Shuffle, Eye, MapPin, Clock, AlertTriangle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getShipments, subscribeToShipments } from '../services/firestoreService';
 import toast from 'react-hot-toast';
 
 const modeIcons = { air: Plane, sea: Ship, road: Truck, rail: Train, multimodal: Shuffle };
 
-// Mock shipment data for demonstration
-const MOCK_SHIPMENTS = [
+function getRiskLevel(score) {
+  if (score >= 70) return 'critical';
+  if (score >= 50) return 'high';
+  if (score >= 30) return 'medium';
+  return 'low';
+}
+
+function getRiskColor(score) {
+  if (score >= 70) return '#ef4444';
+  if (score >= 50) return '#f97316';
+  if (score >= 30) return '#f59e0b';
+  return '#22c55e';
+}
   {
     id: 'ship-001',
     trackingId: 'FX-MMUHPMYS-BRMR',
@@ -462,13 +473,31 @@ export default function Shipments() {
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 12;
 
+  // Load initial data from Firestore
   useEffect(() => {
-    // Simulate loading
-    setTimeout(() => {
-      setShipments(MOCK_SHIPMENTS);
-      setLoading(false);
-    }, 800);
+    async function load() {
+      try {
+        const data = await getShipments();
+        setShipments(data);
+      } catch (e) {
+        console.error('Shipments load failed:', e);
+        toast.error('Unable to load shipments');
+        setShipments([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
   }, []);
+
+  // Subscribe to real-time updates from Firestore
+  useEffect(() => {
+    if (loading) return;
+    const unsub = subscribeToShipments((docs) => {
+      setShipments(docs);
+    });
+    return () => unsub();
+  }, [loading]);
 
   const carriers = useMemo(() => [...new Set(shipments.map(s => s.carrier))].sort(), [shipments]);
 

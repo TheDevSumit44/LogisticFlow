@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronRight, ArrowRight, Zap, LogOut } from 'lucide-react';
+import { Menu, X, ChevronRight, ArrowRight, Zap, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -115,20 +115,13 @@ export default function Navbar() {
           {/* Right: CTA */}
           <div className="hidden md:flex items-center gap-3">
             {currentUser ? (
-              <button
-                onClick={async () => {
-                  try {
-                    await logout();
-                    toast.success('Logged out successfully');
-                  } catch (err) {
-                    toast.error('Failed to log out');
-                  }
-                }}
+              <Link
+                to="/dashboard"
                 className="btn-primary flex items-center gap-2 text-sm !py-2 !px-5 hover:opacity-90"
               >
-                <LogOut className="w-4 h-4" />
-                Logout
-              </button>
+                <LayoutDashboard className="w-4 h-4" />
+                Dashboard
+              </Link>
             ) : (
               <>
                 <Link
@@ -190,21 +183,14 @@ export default function Navbar() {
               })}
               <div className="pt-3 mt-2 border-t border-slate-100 space-y-2">
                 {currentUser ? (
-                  <button
-                    onClick={async () => {
-                      try {
-                        await logout();
-                        setMobileOpen(false);
-                        toast.success('Logged out successfully');
-                      } catch (err) {
-                        toast.error('Failed to log out');
-                      }
-                    }}
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setMobileOpen(false)}
                     className="btn-primary w-full text-center flex items-center justify-center gap-2 text-sm"
                   >
-                    <LogOut className="w-4 h-4" />
-                    Logout
-                  </button>
+                    <LayoutDashboard className="w-4 h-4" />
+                    Dashboard
+                  </Link>
                 ) : (
                   <>
                     <Link

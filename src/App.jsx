@@ -5,6 +5,9 @@ const ProtectedRoute = lazy(() => import('./components/auth/ProtectedRoute'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const DashboardHome = lazy(() => import('./pages/DashboardHome'));
+const Settings = lazy(() => import('./pages/Settings'));
 
 export default function App() {
   return (
@@ -16,17 +19,23 @@ export default function App() {
       )}
     >
       <Routes>
-        {/* Public Routes - Week 1 Focus */}
+        {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Protected Routes - Placeholder for future weeks */}
-        {/* 
-          Week 2: Dashboard
-          Week 3: Shipments & Tracking
-          Week 4: Analytics & Reports
-        */}
+        {/* Protected Routes - Dashboard Layout */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<DashboardHome />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
 
         {/* Catch-all */}
         <Route path="*" element={<Navigate to="/" replace />} />

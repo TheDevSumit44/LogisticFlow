@@ -8,6 +8,9 @@ import { useAuth } from '../../contexts/AuthContext';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/dashboard/shipments', label: 'Shipments', icon: Package },
+  { path: '/dashboard/alerts', label: 'Alerts', icon: AlertTriangle },
+  { path: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
   { path: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
